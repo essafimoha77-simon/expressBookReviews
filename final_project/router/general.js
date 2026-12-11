@@ -38,60 +38,99 @@ public_users.get('/', async (req, res) => {
             'https://openlibrary.org/search.json?q=classics'
         );
 
-        res.json(books);
+        const result = response.data.docs;
+
+        if (!result || result.length === 0) {
+            return res.status(404).json({
+                message: "No books found"
+            });
+        }
+
+        return res.json(result);
+
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             message: "Error retrieving books"
         });
     }
 });
 
-// Get book details based on ISBN
+// Get book details based on ISBN using Axios
 public_users.get('/isbn/:isbn', async (req, res) => {
     try {
         const isbn = req.params.isbn;
+
         const response = await axios.get(
             `https://openlibrary.org/isbn/${isbn}.json`
         );
 
-        res.json(books[isbn] || response.data);
+        return res.json(response.data);
+
     } catch (error) {
-        res.json(books[req.params.isbn] || {
+        return res.status(404).json({
             message: "Book not found"
         });
     }
 });
 
-// Get books based on author
+// Get books based on author using Axios
 public_users.get('/author/:author', async (req, res) => {
     try {
         const author = req.params.author;
 
-        const result = Object.values(books).filter(book =>
-            book.author.toLowerCase() === author.toLowerCase()
+        const response = await axios.get(
+            'https://openlibrary.org/search.json',
+            {
+                params: {
+                    author: author
+                }
+            }
         );
 
-        res.json(result);
+        const result = response.data.docs;
+
+        if (!result || result.length === 0) {
+            return res.status(404).json({
+                message: "No books found for this author"
+            });
+        }
+
+        return res.json(result);
+
     } catch (error) {
-        res.status(500).json({
-            message: "Error retrieving books"
+        return res.status(500).json({
+            message: "Error retrieving books by author"
         });
     }
 });
 
-// Get books based on title
+// Get books based on title using Axios
 public_users.get('/title/:title', async (req, res) => {
     try {
         const title = req.params.title;
 
-        const result = Object.values(books).filter(book =>
-            book.title.toLowerCase() === title.toLowerCase()
+        const response = await axios.get(
+            'https://openlibrary.org/search.json',
+            {
+                params: {
+                    title: title
+                }
+            }
         );
 
-        res.json(result);
+        const result = response.data.docs;
+
+        if (!result || result.length === 0) {
+            return res.status(404).json({
+                message: "No books found with this title"
+            });
+        }
+
+        return res.json(result);
+
     } catch (error) {
-        res.status(500).json({
-            message: "Error retrieving books"
+        return res.status(500).json({
+            message: "Error retrieving books by title"
         });
     }
 });
@@ -106,7 +145,7 @@ public_users.get('/review/:isbn', (req, res) => {
         });
     }
 
-    res.json(books[isbn].reviews);
+    return res.json(books[isbn].reviews);
 });
 
-module.exports.general = public_users;
+module.exports = public_users;
